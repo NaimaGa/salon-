@@ -14,7 +14,8 @@ $success = false;
 $requirements = install_check_requirements();
 $allRequirementsOk = !in_array(false, array_column($requirements, 'ok'), true);
 
-if ($alreadyInstalled && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+// Once installed, the installer is closed for every request (GET and POST).
+if ($alreadyInstalled) {
     header('Location: login.php');
     exit;
 }

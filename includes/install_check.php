@@ -26,20 +26,16 @@ function install_redirect(string $path = 'install.php'): void
 
 function is_app_installed(): bool
 {
-    $configPath = install_config_path();
-    if (!file_exists($configPath)) {
-        return false;
-    }
-
-    $config = require $configPath;
+    $config = load_database_config();
     if (!is_array($config) || empty($config['host']) || empty($config['database'])) {
         return false;
     }
 
     try {
         $dsn = sprintf(
-            'mysql:host=%s;dbname=%s;charset=utf8mb4',
+            'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
             $config['host'],
+            (int) ($config['port'] ?? 3306),
             $config['database']
         );
         $pdo = new PDO($dsn, $config['username'] ?? '', $config['password'] ?? '', [
@@ -64,6 +60,18 @@ function install_require_or_redirect(): void
 
 function load_database_config(): ?array
 {
+    // Railway MySQL (or any env-based deployment) takes precedence over the config file.
+    $envHost = getenv('MYSQLHOST');
+    if ($envHost !== false && $envHost !== '') {
+        return [
+            'host' => $envHost,
+            'port' => (int) (getenv('MYSQLPORT') ?: 3306),
+            'database' => getenv('MYSQLDATABASE') ?: 'railway',
+            'username' => getenv('MYSQLUSER') ?: 'root',
+            'password' => getenv('MYSQLPASSWORD') ?: '',
+        ];
+    }
+
     $path = install_config_path();
     if (!file_exists($path)) {
         return null;
